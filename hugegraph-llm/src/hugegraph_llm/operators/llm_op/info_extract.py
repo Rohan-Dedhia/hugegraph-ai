@@ -135,7 +135,7 @@ class InfoExtract:
 
     def run(self, context: Dict[str, Any]) -> Dict[str, List[Any]]:
         chunks = context["chunks"]
-        schema = context["schema"]
+        schema = context.get("schema")
 
         if schema:
             context["vertices"] = []
@@ -157,7 +157,7 @@ class InfoExtract:
                 extract_triples_by_regex(proceeded_chunk, context)
 
         context["call_count"] = context.get("call_count", 0) + len(chunks)
-        return self._filter_long_id(context)
+        return self._filter_long_id(context) if schema else context
 
     def extract_triples_by_llm(self, schema, chunk) -> str:
         prompt = generate_extract_triple_prompt(chunk, schema)

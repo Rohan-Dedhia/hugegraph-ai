@@ -218,3 +218,22 @@ class TestInfoExtractIdLengthLimit(unittest.TestCase):
         extractor = InfoExtract(None)
         self.assertTrue(extractor.valid("x" * 255))
         self.assertFalse(extractor.valid("x" * 256))
+
+
+class TestInfoExtractSchemalessRun(unittest.TestCase):
+    def test_run_without_schema_returns_triples(self):
+        class StubLLM:
+            def generate(self, prompt: str) -> str:
+                return "[(Alice, Age, 25), (Alice, Profession, lawyer)]"
+
+        for context_base in (
+            {"chunks": ["Alice is a 25-year-old lawyer."], "schema": None},
+            {"chunks": ["Alice is a 25-year-old lawyer."], "schema": {}},
+            {"chunks": ["Alice is a 25-year-old lawyer."]},
+        ):
+            extractor = InfoExtract(StubLLM())
+            result = extractor.run(dict(context_base))
+            self.assertEqual(result["triples"], [("Alice", "Age", "25"), ("Alice", "Profession", "lawyer")])
+            self.assertEqual(result["call_count"], 1)
+            self.assertNotIn("vertices", result)
+            self.assertNotIn("edges", result)
